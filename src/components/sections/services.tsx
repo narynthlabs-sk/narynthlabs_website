@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Reveal } from "@/components/reveal";
 import { ServicesPanel } from "@/components/services-panel";
 import { servicesIntro } from "@/lib/content";
@@ -16,7 +17,7 @@ export function Services() {
           <h2 className="t-section mt-5 max-w-[460px]">
             {servicesIntro.heading}
           </h2>
-          <a
+          <Link
             href={servicesIntro.cta.href}
             className="mt-8 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2.5 text-[11.5px] font-medium text-ink transition-colors duration-300 hover:border-ink/40 hover:bg-ink hover:text-page"
           >
@@ -24,7 +25,7 @@ export function Services() {
             <span aria-hidden="true" className="text-[11px]">
               ↗
             </span>
-          </a>
+          </Link>
         </Reveal>
 
         <Reveal delay={120} className="lg:pt-16">

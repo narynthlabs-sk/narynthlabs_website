@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { SiteNav } from "@/components/site-nav";
 import { HeroPortrait } from "@/components/hero-portrait";
 import { hero, brand } from "@/lib/content";
@@ -67,13 +68,13 @@ export function Hero() {
                 <p className="mt-3 max-w-[272px] text-[12.5px] leading-[1.6] text-paper-ink/85">
                   {hero.about}
                 </p>
-                <a
+                <Link
                   href={hero.primaryCta.href}
                   className="group mt-5 inline-flex items-center gap-2 rounded-full bg-paper-ink px-5 py-3 text-[11.5px] font-medium tracking-[0.02em] text-paper transition-[background-color,transform] duration-300 hover:-translate-y-px hover:bg-paper-ink/85"
                 >
                   {hero.primaryCta.label}
                   <ArrowUpRight className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </a>
+                </Link>
 
                 {/* Floating information cards */}
                 <div className="mt-6 flex items-stretch gap-2 lg:mt-9">
@@ -154,8 +155,8 @@ export function Hero() {
                   </span>
                 </div>
 
-                <a
-                  href="#work"
+                <Link
+                  href="/work"
                   className="group mt-3 flex items-center gap-2 rounded-full border border-paper-ink/15 bg-paper/60 px-3 py-2 text-[10.5px] font-medium backdrop-blur-md transition-colors duration-300 hover:bg-paper"
                 >
                   <svg
@@ -167,10 +168,10 @@ export function Hero() {
                     <path d="M6.9 1 2 6.4h3.1L4.7 11l5.3-5.6H6.9L6.9 1Z" />
                   </svg>
                   {hero.nowChip}
-                </a>
+                </Link>
 
-                <a
-                  href="#work"
+                <Link
+                  href="/work#aerocotton"
                   aria-label="AEROCOTTON — industrial digital experience"
                   className="group/card relative mt-3 block overflow-hidden rounded-[6px] aspect-[1.62]"
                 >
@@ -188,7 +189,7 @@ export function Hero() {
                   <span className="absolute bottom-2 right-2 grid size-7 place-items-center rounded-full bg-paper text-paper-ink transition-transform duration-300 group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5">
                     <ArrowUpRight className="size-3.5" />
                   </span>
-                </a>
+                </Link>
               </div>
             </div>
           </div>

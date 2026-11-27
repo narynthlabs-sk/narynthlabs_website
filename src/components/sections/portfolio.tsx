@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Reveal } from "@/components/reveal";
 import { work } from "@/lib/content";
 
@@ -8,9 +9,9 @@ export function Portfolio() {
       <div className="grid gap-4 sm:grid-cols-2 sm:gap-5">
         {work.map((project, index) => (
           <Reveal key={project.id} delay={index * 90}>
-            <a
-              href="#contact"
-              aria-label={`${project.title} — ${project.tags.join(", ")}. Request the case study.`}
+            <Link
+              href={`/work#${project.id}`}
+              aria-label={`${project.title} — ${project.tags.join(", ")}. View it on the work page.`}
               className="group relative block aspect-[1.34] overflow-hidden rounded-[10px] bg-surface lg:aspect-[1.84]"
             >
               <Image
@@ -61,7 +62,7 @@ export function Portfolio() {
                   </svg>
                 </span>
               </div>
-            </a>
+            </Link>
           </Reveal>
         ))}
       </div>

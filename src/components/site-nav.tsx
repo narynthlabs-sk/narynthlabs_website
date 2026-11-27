@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { nav, brand } from "@/lib/content";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -30,6 +32,7 @@ function RippleGlyph({ className = "" }: { className?: string }) {
 }
 
 export function SiteNav() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -85,7 +88,7 @@ export function SiteNav() {
   return (
     <>
       <header className="nav-pill">
-        <a href="#home" className="nav-brand" aria-label={`${brand.name} — home`}>
+        <Link href="/" className="nav-brand" aria-label={`${brand.name} — home`}>
           <Image
             src="/brand/nz-mark.webp"
             alt=""
@@ -93,19 +96,19 @@ export function SiteNav() {
             height={164}
             priority
           />
-        </a>
+        </Link>
 
         <nav aria-label="Primary" className="nav-links">
           <ul>
-            {nav.map((item, index) => (
+            {nav.map((item) => (
               <li key={item.href}>
-                <a
+                <Link
                   href={item.href}
-                  aria-current={index === 0 ? "page" : undefined}
+                  aria-current={pathname === item.href ? "page" : undefined}
                   className="nav-link"
                 >
                   {item.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -170,7 +173,7 @@ export function SiteNav() {
           <ul className="mt-6 flex flex-col">
             {nav.map((item) => (
               <li key={item.href} className="border-b border-line/70 last:border-0">
-                <a
+                <Link
                   href={item.href}
                   onClick={() => closeMenu(false)}
                   className="flex items-center justify-between py-3.5 text-[22px] tracking-[-0.02em]"
@@ -179,7 +182,7 @@ export function SiteNav() {
                   <span aria-hidden="true" className="text-muted">
                     ↗
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
