@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { nav, brand } from "@/lib/content";
+import { nav, brand, hero } from "@/lib/content";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 /** Concentric fingerprint/ripple glyph used as the single control on the right. */
@@ -31,9 +31,25 @@ function RippleGlyph({ className = "" }: { className?: string }) {
   );
 }
 
-export function SiteNav() {
+type NavState = "hero" | "floating" | "inline";
+
+/**
+ * One bar, two states.
+ *
+ * `variant="hero"` on the home page: the bar is laid into the top of the hero
+ * until the hero has completely left the viewport, then the same element
+ * re-forms as the floating capsule. `variant="inline"` everywhere else keeps
+ * the capsule inside the page head, exactly as before.
+ */
+export function SiteNav({ variant = "inline" }: { variant?: "hero" | "inline" }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [state, setState] = useState<NavState>(variant === "hero" ? "hero" : "inline");
+  const [veiled, setVeiled] = useState(false);
+  const stateRef = useRef<NavState>(state);
+  const ready = useRef(false);
+  const reports = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef(true);
@@ -42,6 +58,69 @@ export function SiteNav() {
     restoreFocus.current = restore;
     setOpen(false);
   };
+
+  /* Hero bar → floating capsule. Two observers give the boundary a 48px dead
+     band, so a slow scroll across it cannot strobe the bar. */
+  useEffect(() => {
+    if (variant !== "hero") return;
+
+    // Without a hero there is nothing to leave, so the bar stays in place.
+    const section = document.getElementById("home");
+    if (!section) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const apply = (next: NavState, instant: boolean) => {
+      if (stateRef.current === next) return;
+      stateRef.current = next;
+      if (timer.current) clearTimeout(timer.current);
+
+      if (instant || reduced) {
+        setVeiled(false);
+        setState(next);
+        return;
+      }
+
+      // Fade the old geometry out, then re-form as the new one inside the
+      // same commit — the layout jump never shows.
+      setVeiled(true);
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        setState(next);
+        setVeiled(false);
+      }, 150);
+    };
+
+    const settled = () => {
+      reports.current += 1;
+      ready.current = reports.current >= 2;
+    };
+
+    const inView = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) apply("hero", !ready.current);
+        settled();
+      },
+      { threshold: 0, rootMargin: "-48px 0px 0px 0px" },
+    );
+
+    const outOfView = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) apply("floating", !ready.current);
+        settled();
+      },
+      { threshold: 0 },
+    );
+
+    inView.observe(section);
+    outOfView.observe(section);
+
+    return () => {
+      inView.disconnect();
+      outOfView.disconnect();
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [variant]);
 
   useEffect(() => {
     if (!open) return;
@@ -87,7 +166,7 @@ export function SiteNav() {
 
   return (
     <>
-      <header className="nav-pill">
+      <header className="nav-pill" data-mode={state} data-phase={veiled ? "out" : "in"}>
         <Link href="/" className="nav-brand" aria-label={`${brand.name} — home`}>
           <Image
             src="/brand/nz-mark.webp"
@@ -113,6 +192,10 @@ export function SiteNav() {
             ))}
           </ul>
         </nav>
+
+        <Link href={hero.secondaryCta.href} className="nav-cta">
+          {hero.secondaryCta.label}
+        </Link>
 
         <button
           type="button"

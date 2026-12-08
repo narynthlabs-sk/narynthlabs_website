@@ -1,0 +1,396 @@
+/* ------------------------------------------------------------------
+   02 · What we build — the wall.
+   A pinned, full-viewport stage of architectural bays. Vertical scroll
+   translates one rail left: the intro holds the whole stage, then every
+   service enters from the right edge at half width, holds its
+   composition, and leaves beneath the next one. Without JS, below 900px
+   and with reduced motion the same panels stack as a reading column.
+------------------------------------------------------------------ */
+
+.home-editorial .ed-wall {
+  --wall-night: #0d0e0a;
+  --wall-night-deep: #080906;
+  --wall-light: #f1f0e9;
+  --wall-ink: #14140f;
+  --wall-paper: #f5f4ee;
+  --wall-night-muted: rgba(245, 244, 238, 0.64);
+  --wall-night-faint: rgba(245, 244, 238, 0.44);
+  --wall-night-rule: rgba(245, 244, 238, 0.16);
+  --wall-light-muted: #5b5c52;
+  --wall-light-faint: #77786c;
+  --wall-light-rule: rgba(20, 20, 15, 0.14);
+  --wall-gutter: clamp(22px, 4.4vw, 72px);
+  --wall-advance: 0.9;
+  --wall-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --wall-serif: var(--ed-serif);
+
+  position: relative;
+  background: var(--wall-night);
+  color: var(--wall-paper);
+}
+
+.home-editorial .ed-section.ed-wall {
+  padding-block: 0;
+  border-top: 0;
+}
+
+/* —— Panels ——————————————————————————————————————————————— */
+
+.home-editorial .ed-wallPanel {
+  --wall-strong: #14140f;
+  --wall-muted: var(--wall-light-muted);
+  --wall-faint: var(--wall-light-faint);
+  --wall-rule: var(--wall-light-rule);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: clamp(84px, 7vw, 112px) var(--wall-gutter) clamp(40px, 5vw, 64px);
+  background: var(--wall-light);
+  color: var(--wall-ink);
+  border-top: 1px solid var(--wall-light-rule);
+}
+
+.home-editorial .ed-wallPanel:first-child {
+  border-top: 0;
+}
+
+.home-editorial .ed-wallPanel[data-tone="night"] {
+  --wall-strong: #f5f4ee;
+  --wall-muted: var(--wall-night-muted);
+  --wall-faint: var(--wall-night-faint);
+  --wall-rule: var(--wall-night-rule);
+
+  background: var(--wall-night);
+  color: var(--wall-paper);
+  border-top-color: var(--wall-night-rule);
+}
+
+.home-editorial .ed-wallPanelIntro {
+  min-height: min(84svh, 780px);
+}
+
+/* —— Panel content ————————————————————————————————————————— */
+
+.home-editorial .ed-wallInner {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.1vh, 24px);
+  min-height: 0;
+}
+
+.home-editorial .ed-wallTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin: 0;
+  padding-top: 11px;
+  border-top: 1px solid var(--wall-rule);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--wall-faint);
+}
+
+.home-editorial .ed-wallNumber {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex: none;
+  font-family: var(--wall-serif);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--wall-strong);
+}
+
+.home-editorial .ed-wallNumber::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.home-editorial .ed-wallKicker {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.home-editorial .ed-wallTitle {
+  max-width: 14ch;
+  margin: clamp(2px, 0.9vh, 10px) 0 0;
+  font-family: var(--wall-serif);
+  font-size: clamp(1.9rem, 3.9vw, 4.1rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  font-weight: 400;
+  color: var(--wall-strong);
+  text-wrap: balance;
+}
+
+.home-editorial .ed-wallPanelIntro .ed-wallTitle {
+  max-width: 13ch;
+  font-size: clamp(2.2rem, 4.6vw, 4.8rem);
+}
+
+.home-editorial .ed-wallTitle em {
+  font-family: var(--wall-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.home-editorial .ed-wallTitleLink {
+  display: inline;
+  color: inherit;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 1px;
+  transition: background-size 620ms var(--wall-ease);
+}
+
+.home-editorial .ed-wallTitleLink:hover,
+.home-editorial .ed-wallTitleLink:focus-visible {
+  background-size: 100% 1px;
+}
+
+.home-editorial .ed-wallTitleLink:focus-visible,
+.home-editorial .ed-wallCta:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 5px;
+}
+
+.home-editorial .ed-wallCopy {
+  max-width: 46ch;
+  margin: 0;
+  font-size: clamp(12.5px, 0.95vw, 14px);
+  line-height: 1.66;
+  letter-spacing: -0.005em;
+  color: var(--wall-muted);
+  text-wrap: pretty;
+}
+
+.home-editorial .ed-wallTags {
+  margin: 10px 0 0;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--wall-faint);
+}
+
+/* The image is a quiet architectural plate: monochrome and cropped. */
+
+.home-editorial .ed-wallMedia {
+  position: relative;
+  margin-top: clamp(18px, 3.4vh, 34px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--wall-night-deep);
+}
+
+.home-editorial .ed-wallImage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.05) brightness(0.96);
+}
+
+.home-editorial .ed-wallFoot {
+  margin-top: auto;
+  padding-top: clamp(18px, 3vh, 30px);
+}
+
+/* —— Intro ——————————————————————————————————————————————— */
+
+.home-editorial .ed-wallPanelIntro .ed-wallInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: stretch;
+}
+
+.home-editorial .ed-wallIntroBody {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.1vh, 24px);
+  min-width: 0;
+}
+
+.home-editorial .ed-wallIntroFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin-top: auto;
+  padding-top: clamp(26px, 5vh, 52px);
+  border-top: 1px solid var(--wall-rule);
+}
+
+.home-editorial .ed-wallIntroNote {
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--wall-faint);
+}
+
+.home-editorial .ed-wallCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid currentColor;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--wall-strong);
+  touch-action: manipulation;
+}
+
+/* The wall's own contents: the six bays, named before they arrive. */
+
+.home-editorial .ed-wallContents {
+  align-self: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--wall-rule);
+}
+
+.home-editorial .ed-wallContents li {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--wall-rule);
+}
+
+.home-editorial .ed-wallContentsNum {
+  flex: none;
+  width: 20px;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+  color: var(--wall-faint);
+}
+
+.home-editorial .ed-wallContentsTitle {
+  min-width: 0;
+  font-family: var(--wall-serif);
+  font-size: clamp(1rem, 1.25vw, 1.3rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--wall-muted);
+}
+
+/* —— The pinned stage —————————————————————————————————————
+   One viewport plus a scroll step per service: the track is taller than
+   the frame, the viewport inside it sticks, and the rail translates as
+   the page scrolls — half a stage per bay. */
+
+.home-editorial .ed-wall[data-wall="active"] .ed-wallTrack {
+  position: relative;
+  height: calc(
+    100svh * (1 + var(--wall-advance, 0.9) * var(--wall-panels, 6))
+  );
+}
+
+.home-editorial .ed-wall[data-wall="active"] .ed-wallViewport {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.home-editorial .ed-wall[data-wall="active"] .ed-wallRail {
+  display: flex;
+  height: 100%;
+  width: calc((1 + var(--wall-panels, 6) / 2) * 100%);
+  transform: translate3d(var(--wall-tx, 0%), 0, 0);
+  will-change: transform;
+}
+
+.home-editorial .ed-wall[data-wall="active"] .ed-wallPanel {
+  flex: 0 0 auto;
+  width: calc(50% / (1 + var(--wall-panels, 6) / 2));
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border-top: 0;
+  box-shadow: inset 1px 0 0 var(--wall-rule);
+}
+
+.home-editorial .ed-wall[data-wall="active"] .ed-wallPanel:first-child {
+  box-shadow: none;
+}
+
+.home-editorial .ed-wall[data-wall="active"] .ed-wallPanelIntro {
+  width: calc(100% / (1 + var(--wall-panels, 6) / 2));
+}
+
+.home-editorial .ed-wall[data-wall="active"] .ed-wallInner {
+  height: 100%;
+  padding: clamp(96px, 12vh, 128px) var(--wall-gutter)
+    clamp(64px, 8vh, 88px);
+}
+
+.home-editorial .ed-wall[data-wall="active"] .ed-wallMedia {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: clamp(14px, 2.6vh, 26px);
+  aspect-ratio: auto;
+  max-height: none;
+}
+
+/* —— Responsive ——————————————————————————————————————————— */
+
+@media (max-width: 900px) {
+  .home-editorial .ed-wallPanel {
+    padding-top: clamp(56px, 10vw, 78px);
+  }
+
+  .home-editorial .ed-wallPanelIntro {
+    min-height: 0;
+    padding-top: clamp(52px, 12vw, 72px);
+  }
+
+  .home-editorial .ed-wallPanelIntro .ed-wallInner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The six bays follow immediately as panels, so the contents list
+     would only repeat them. */
+  .home-editorial .ed-wallContents {
+    display: none;
+  }
+
+  .home-editorial .ed-wallTitle {
+    max-width: 18ch;
+    font-size: clamp(1.85rem, 7vw, 2.9rem);
+  }
+
+  .home-editorial .ed-wallPanelIntro .ed-wallTitle {
+    font-size: clamp(2.1rem, 8.2vw, 3.4rem);
+  }
+
+  .home-editorial .ed-wallCopy {
+    font-size: 13.5px;
+  }
+}

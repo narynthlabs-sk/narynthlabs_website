@@ -1,15 +1,34 @@
-import Image from "next/image";
+"use client";
+
 import Link from "next/link";
-import { SiteNav } from "@/components/site-nav";
-import { HeroPortrait } from "@/components/hero-portrait";
+import { useEffect, useRef } from "react";
 import { hero, brand } from "@/lib/content";
 
-function ArrowUpRight({ className = "" }: { className?: string }) {
+/* Re-encoded for scrubbing: a keyframe every six frames (the original had
+   three in five seconds, so every scroll seek had to decode half a second
+   of footage) and the moov atom moved to the front of the file. */
+const VIDEO_SRC = "/assets/zsky-scrub.mp4";
+const VIDEO_POSTER = "/assets/zsky-poster.jpg";
+
+/** Scroll distance the pinned sequence occupies, in viewport heights. */
+const SCROLL_LENGTH_VH = 3.4;
+
+/* Progress map. The video finishes just before the whiteout so the final
+   frames sit still under the light instead of racing it. */
+const VIDEO_SPAN = 0.9;
+const COPY_END = 0.2;
+const SCRIM_FROM = 0.38;
+const SCRIM_SPAN = 0.3;
+const WHITEOUT_FROM = 0.64;
+const WHITEOUT_SPAN = 0.32;
+const NAV_FADE_AT = 0.62;
+
+function Arrow() {
   return (
     <svg
       viewBox="0 0 16 16"
       aria-hidden="true"
-      className={`size-3 ${className}`}
+      className="size-3"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.4"
@@ -22,193 +41,245 @@ function ArrowUpRight({ className = "" }: { className?: string }) {
 }
 
 export function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const whiteRef = useRef<HTMLDivElement>(null);
+  const copyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const video = videoRef.current;
+    const scrim = scrimRef.current;
+    const white = whiteRef.current;
+    const copy = copyRef.current;
+    if (!section || !video || !scrim || !white || !copy) return;
+
+    const root = document.documentElement;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    const smooth = (t: number) => t * t * (3 - 2 * t);
+
+    let frame = 0;
+    let trigger: { kill: () => void } | null = null;
+    let disposed = false;
+    let duration = 0;
+    let ready = false;
+    let target = 0;
+    let playhead = 0;
+    let lastSeek = -1;
+    let bright = false;
+
+    // Safari ignores the declarative attribute in some cases.
+    video.muted = true;
+
+    const setBright = (next: boolean) => {
+      if (next === bright) return;
+      bright = next;
+      if (bright) root.setAttribute("data-hero-bright", "1");
+      else root.removeAttribute("data-hero-bright");
+    };
+
+    /* Single write pass: every scroll update touches only opacity/transform,
+       so the browser never re-lays-out the page while the hero is pinned. */
+    const paint = (progress: number) => {
+      const copyOut = smooth(clamp01(progress / COPY_END));
+      copy.style.opacity = (1 - copyOut).toFixed(3);
+      copy.style.transform = `translate3d(0, ${(-30 * copyOut).toFixed(2)}px, 0)`;
+      copy.style.pointerEvents = copyOut > 0.95 ? "none" : "";
+
+      const scrimOut = smooth(clamp01((progress - SCRIM_FROM) / SCRIM_SPAN));
+      scrim.style.opacity = (1 - scrimOut).toFixed(3);
+
+      const light = smooth(clamp01((progress - WHITEOUT_FROM) / WHITEOUT_SPAN));
+      white.style.opacity = light.toFixed(3);
+
+      setBright(progress > NAV_FADE_AT);
+    };
+
+    const release = () => {
+      bright = false;
+      root.removeAttribute("data-hero-bright");
+    };
+
+    const syncDuration = () => {
+      if (Number.isFinite(video.duration) && video.duration > 0) {
+        duration = video.duration;
+      }
+    };
+
+    const onLoaded = () => {
+      syncDuration();
+      if (!ready) {
+        ready = true;
+        video.dataset.ready = "true";
+        try {
+          video.currentTime = 0.001;
+        } catch {
+          /* seeking before the buffer is ready is harmless */
+        }
+        lastSeek = video.currentTime;
+      }
+    };
+
+    video.addEventListener("loadedmetadata", syncDuration);
+    video.addEventListener("durationchange", syncDuration);
+    video.addEventListener("loadeddata", onLoaded);
+    video.addEventListener("canplay", onLoaded);
+
+    /* A stalled range request used to leave the hero on a black frame:
+       retry the source once, then let the poster hold the frame. */
+    let retried = false;
+    const onError = () => {
+      if (retried || disposed) return;
+      retried = true;
+      window.setTimeout(() => {
+        if (!disposed) video.load();
+      }, 400);
+    };
+    video.addEventListener("error", onError);
+
+    /* The source can finish loading before this effect attaches — a warm
+       cache or a second visit does it in well under a frame — and then no
+       loadeddata fires at all, leaving the element hidden behind a black
+       frame. Take the state we already have. */
+    syncDuration();
+    if (video.readyState >= 2) onLoaded();
+
+    /* Frame pump. Scroll sets `target`; the playhead eases toward it and only
+       commits a seek once it has moved a third of a frame, so a fast flick
+       cannot queue hundreds of seeks and a slow one still updates smoothly. */
+    const pump = () => {
+      if (disposed) return;
+      frame = window.requestAnimationFrame(pump);
+
+      // The light only lets go once the hero has actually left the viewport —
+      // the same boundary the bar uses — so the final frame stays pure white.
+      if (bright && section.getBoundingClientRect().bottom <= 1) release();
+
+      if (!ready || duration <= 0 || reducedMotion.matches) return;
+
+      const goal = clamp01(target) * Math.max(0, duration - 0.05);
+      playhead += (goal - playhead) * 0.18;
+      if (Math.abs(goal - playhead) < 0.004) playhead = goal;
+
+      if (Math.abs(playhead - lastSeek) >= 0.016 && !video.seeking) {
+        lastSeek = playhead;
+        try {
+          video.currentTime = playhead;
+        } catch {
+          /* ignore out-of-range seeks during teardown */
+        }
+      }
+    };
+
+    paint(0);
+    pump();
+
+    void (async () => {
+      const [{ gsap }, { ScrollTrigger }] = await Promise.all([
+        import("gsap"),
+        import("gsap/ScrollTrigger"),
+      ]);
+      if (disposed) return;
+      gsap.registerPlugin(ScrollTrigger);
+      if (reducedMotion.matches) return;
+
+      trigger = ScrollTrigger.create({
+        trigger: section,
+        start: "top top",
+        end: () => `+=${Math.round(window.innerHeight * SCROLL_LENGTH_VH)}`,
+        pin: section,
+        pinSpacing: true,
+        anticipatePin: 1,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          paint(self.progress);
+          target = clamp01(self.progress / VIDEO_SPAN);
+        },
+      });
+
+      ScrollTrigger.refresh();
+    })();
+
+    return () => {
+      disposed = true;
+      window.cancelAnimationFrame(frame);
+      trigger?.kill();
+      video.removeEventListener("loadedmetadata", syncDuration);
+      video.removeEventListener("durationchange", syncDuration);
+      video.removeEventListener("loadeddata", onLoaded);
+      video.removeEventListener("canplay", onLoaded);
+      video.removeEventListener("error", onError);
+      release();
+      copy.style.removeProperty("opacity");
+      copy.style.removeProperty("transform");
+      copy.style.removeProperty("pointer-events");
+      scrim.style.removeProperty("opacity");
+      white.style.removeProperty("opacity");
+    };
+  }, []);
+
   return (
-    <section id="home" className="shell pt-3 sm:pt-4">
-      <div className="relative overflow-hidden rounded-[14px] bg-paper text-paper-ink">
-        {/* faint inner vignette so the light panel reads as film, not flat white */}
-        <div
+    <section id="home" className="hero hero--cinema" ref={sectionRef}>
+      <div className="hero-media">
+        <video
+          ref={videoRef}
+          className="hero-video"
+          src={VIDEO_SRC}
+          poster={VIDEO_POSTER}
+          preload="auto"
+          muted
+          playsInline
+          disablePictureInPicture
+          tabIndex={-1}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_50%_-10%,rgba(255,255,255,0.55),transparent_60%)]"
         />
+      </div>
+      <div className="hero-scrim" aria-hidden="true" ref={scrimRef} />
+      <div className="hero-whiteout" aria-hidden="true" ref={whiteRef} />
 
-        <div className="relative flex flex-col px-4 pb-4 pt-4 sm:px-7 sm:pb-6 sm:pt-6 lg:px-9 lg:pb-8 lg:pt-7">
-          <SiteNav />
+      <div className="hero-inner" ref={copyRef}>
+        {/* The bar is fixed above this frame; the slot only reserves its height. */}
+        <div className="hero-nav" aria-hidden="true" />
 
-          <div className="mt-9 grid grid-cols-1 items-stretch gap-8 pb-3 sm:mt-12 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-start md:gap-x-7 lg:mt-16 lg:grid-cols-[minmax(0,1.16fr)_auto_minmax(0,0.84fr)] lg:gap-8">
-            {/* ── Left: headline, description, CTA, floating stats ── */}
-            <div className="max-md:contents md:col-start-1 md:row-span-2 md:flex md:flex-col md:justify-between md:gap-8 lg:row-span-1 lg:order-1">
-              <div className="order-1 lg:order-none">
-                <p className="t-micro mb-3.5 flex items-center gap-1.5 text-paper-muted">
-                  <span aria-hidden="true" className="text-[7px]">
-                    ●
-                  </span>
-                  {brand.claim}
-                </p>
-                <h1 className="t-hero">
-                  <span className="block">{hero.headline[0]}</span>
-                  <span className="flex items-start gap-1">
-                    {hero.headline[1]}
-                    <sup className="mt-1 text-[10px] font-medium tracking-[0.02em] text-paper-ink/70 sm:mt-1.5">
-                      {hero.edition}
-                    </sup>
-                  </span>
-                </h1>
-                <p className="mt-6 max-w-[285px] text-[13.5px] leading-[1.55] tracking-[-0.01em] text-paper-muted">
-                  {hero.supporting}
-                </p>
-              </div>
+        <div className="hero-center">
+          <p className="hero-eyebrow">
+            <span>{hero.edition}</span>
+            <span aria-hidden="true">·</span>
+            <span>{hero.statusPill}</span>
+          </p>
 
-              <div className="order-3 lg:order-none">
-                <p className="t-micro flex items-center gap-1.5 text-paper-muted">
-                  <span aria-hidden="true" className="text-[7px]">
-                    ●
-                  </span>
-                  {hero.aboutLabel}
-                </p>
-                <p className="mt-3 max-w-[272px] text-[12.5px] leading-[1.6] text-paper-ink/85">
-                  {hero.about}
-                </p>
-                <Link
-                  href={hero.primaryCta.href}
-                  className="group mt-5 inline-flex items-center gap-2 rounded-full bg-paper-ink px-5 py-3 text-[11.5px] font-medium tracking-[0.02em] text-paper transition-[background-color,transform] duration-300 hover:-translate-y-px hover:bg-paper-ink/85"
-                >
-                  {hero.primaryCta.label}
-                  <ArrowUpRight className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </Link>
+          <h1 className="hero-title">
+            {brand.claimLines.lead}
+            <em>{brand.claimLines.em}</em>
+          </h1>
 
-                {/* Floating information cards */}
-                <div className="mt-6 flex items-stretch gap-2 lg:mt-9">
-                  <div className="flex w-[162px] flex-col justify-between rounded-[6px] border border-paper-line/70 bg-paper/80 p-3 backdrop-blur-md">
-                    <p className="text-[27px] font-medium leading-none tracking-[-0.04em]">
-                      {hero.stats.primary.value}
-                    </p>
-                    <p className="mt-2.5 text-[8px] font-medium uppercase leading-[1.4] tracking-[0.12em] text-paper-muted">
-                      {hero.stats.primary.label}
-                    </p>
-                  </div>
+          <p className="hero-lead">{brand.tagline}</p>
 
-                  <div className="flex w-[130px] flex-col justify-between rounded-[6px] bg-paper-ink p-3 text-paper">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="relative size-6 shrink-0 overflow-hidden rounded-full">
-                        <Image
-                          src="/images/avatar.jpg"
-                          alt=""
-                          fill
-                          sizes="24px"
-                          className="object-cover object-[60%_40%]"
-                        />
-                      </span>
-                      <span className="text-[19px] font-medium leading-none tracking-[-0.03em]">
-                        {hero.stats.secondary.value}
-                      </span>
-                    </div>
-                    <p className="mt-2.5 text-[8px] font-medium uppercase leading-[1.4] tracking-[0.12em] text-paper/60">
-                      {hero.stats.secondary.label}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* ── Centre: portrait ── */}
-            <div className="relative order-2 flex justify-center md:col-start-2 md:row-start-1 lg:order-2">
-              <div className="relative w-full max-w-[400px] lg:w-[25vw] lg:min-w-[272px] lg:max-w-[366px]">
-                <HeroPortrait />
-
-                <div className="pointer-events-none absolute inset-x-0 bottom-3.5 flex items-center justify-around px-2 text-[9px] font-medium uppercase tracking-[0.14em] text-paper/85">
-                  {hero.stack.map((item) => (
-                    <span key={item}>{item}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* ── Right: status, now-showing teaser ── */}
-            <div className="order-4 flex flex-col justify-between gap-7 md:col-start-2 md:row-start-2 md:mt-1 lg:col-start-3 lg:row-start-1 lg:mt-0 lg:order-3 lg:items-end lg:text-right">
-              <div className="flex flex-col items-start gap-4 lg:items-end">
-                <span className="inline-flex items-center gap-2 rounded-full border border-paper-ink/15 bg-paper/70 px-3.5 py-2 text-[10.5px] font-medium tracking-[0.01em] backdrop-blur-md">
-                  <svg
-                    viewBox="0 0 16 16"
-                    aria-hidden="true"
-                    className="size-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.2"
-                  >
-                    <circle cx="8" cy="8" r="5.6" />
-                    <path d="M8 4.6v6.8M4.6 8h6.8" />
-                  </svg>
-                  {hero.statusPill}
-                </span>
-                <p className="text-[10px] font-medium uppercase leading-[1.65] tracking-[0.14em] text-paper-muted">
-                  {hero.availability[0]}
-                  <br />
-                  <span aria-hidden="true">•</span> {hero.availability[1]}
-                </p>
-              </div>
-
-              <div className="w-full max-w-[238px]">
-                <div className="flex items-center justify-between">
-                  <p className="t-micro text-paper-muted">{hero.nowLabel}</p>
-                  <span className="rounded-full border border-paper-ink/15 px-2.5 py-1 text-[8.5px] font-medium tracking-[0.08em] text-paper-ink/70">
-                    {hero.nowIndex}
-                  </span>
-                </div>
-
-                <Link
-                  href="/work"
-                  className="group mt-3 flex items-center gap-2 rounded-full border border-paper-ink/15 bg-paper/60 px-3 py-2 text-[10.5px] font-medium backdrop-blur-md transition-colors duration-300 hover:bg-paper"
-                >
-                  <svg
-                    viewBox="0 0 12 12"
-                    aria-hidden="true"
-                    className="size-2.5"
-                    fill="currentColor"
-                  >
-                    <path d="M6.9 1 2 6.4h3.1L4.7 11l5.3-5.6H6.9L6.9 1Z" />
-                  </svg>
-                  {hero.nowChip}
-                </Link>
-
-                <Link
-                  href="/work#aerocotton"
-                  aria-label="AEROCOTTON — industrial digital experience"
-                  className="group/card relative mt-3 block overflow-hidden rounded-[6px] aspect-[1.62]"
-                >
-                  <Image
-                    src="/images/work-aerocotton.jpg"
-                    alt=""
-                    fill
-                    sizes="(max-width: 1024px) 60vw, 238px"
-                    className="scale-[1.35] object-cover object-[50%_38%] brightness-[1.45] contrast-[1.05] transition-transform duration-700 group-hover/card:scale-[1.42]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-                  <span className="absolute bottom-2.5 left-3 text-[8.5px] font-medium uppercase tracking-[0.14em] text-white/90">
-                    {hero.nowMeta}
-                  </span>
-                  <span className="absolute bottom-2 right-2 grid size-7 place-items-center rounded-full bg-paper text-paper-ink transition-transform duration-300 group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5">
-                    <ArrowUpRight className="size-3.5" />
-                  </span>
-                </Link>
-              </div>
-            </div>
+          <div className="hero-actions">
+            <Link href={hero.primaryCta.href} className="home-btn">
+              {hero.primaryCta.label}
+              <Arrow />
+            </Link>
+            <Link href={hero.secondaryCta.href} className="home-link">
+              {hero.secondaryCta.label}
+            </Link>
           </div>
         </div>
-      </div>
 
-      {/* ── Meta strip under the hero panel ── */}
-      <div className="grid grid-cols-2 items-center gap-2 px-1 py-5 text-[9.5px] font-medium uppercase tracking-[0.16em] text-faint sm:grid-cols-3 sm:py-6">
-        <span>{hero.meta.left}</span>
-        <span className="hidden items-center justify-center gap-1.5 sm:flex">
-          {hero.meta.centre}
-          <span
-            aria-hidden="true"
-            className="grid size-3.5 place-items-center rounded-full border border-line text-[7px]"
-          >
-            ↓
+        <div className="hero-foot">
+          <span>
+            {hero.availability[0]} {hero.availability[1]}
           </span>
-        </span>
-        <span className="text-right">{hero.meta.right}</span>
+          <Link href="/work#aerocotton" className="hero-foot-link">
+            <span aria-hidden="true">↳</span>
+            {hero.nowChip}
+          </Link>
+          <span className="hero-foot-end">
+            {hero.meta.left} · {hero.meta.right}
+          </span>
+        </div>
       </div>
     </section>
   );

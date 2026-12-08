@@ -1,0 +1,39 @@
+{
+  "source": {
+    "url": "https://awakened.framer.website/",
+    "extractedAt": "2026-12-04T14:54:25.680Z",
+    "extractor": "dembrandt"
+  },
+  "colors": {
+    "palette": [],
+    "cssVariables": {}
+  },
+  "typography": {
+    "headingFont": "Instrument Serif",
+    "bodyFont": "Instrument Serif"
+  },
+  "spacing": {
+    "scale": [
+      "2px",
+      "6px",
+      "8px",
+      "12px",
+      "16px",
+      "20px",
+      "24px",
+      "32px",
+      "48px",
+      "60px",
+      "74px",
+      "80px",
+      "100px",
+      "200px"
+    ]
+  },
+  "radius": {
+    "scale": []
+  },
+  "shadows": {
+    "scale": []
+  }
+}

@@ -8,6 +8,7 @@ export const brand = {
   name: "Narynth Labs",
   displayName: "NARYNTH LABS",
   claim: "Exists Beyond Expectations.",
+  claimLines: { lead: "Exists Beyond", em: "Expectations." },
   tagline: "Engineering the future of digital experiences.",
   description:
     "We build intelligent software, powerful digital platforms, and exceptional experiences that help businesses move forward.",
@@ -50,6 +51,10 @@ export const hero = {
 };
 
 export const statement = {
+  heading: {
+    lead: "We believe exceptional technology is built through engineering,",
+    em: "not just ideas.",
+  },
   strong:
     "We believe exceptional technology is built through engineering, not just ideas.",
   soft:

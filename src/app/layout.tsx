@@ -3,6 +3,16 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 
+const editorialSerif = localFont({
+  src: [
+    { path: "./fonts/instrument-serif-400.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/instrument-serif-400-italic.woff2", weight: "400", style: "italic" },
+  ],
+  variable: "--font-editorial-serif",
+  display: "swap",
+  fallback: ["Georgia", "Iowan Old Style", "Palatino Linotype", "Times New Roman", "serif"],
+});
+
 const generalSans = localFont({
   src: [
     { path: "./fonts/general-sans-400.woff2", weight: "400", style: "normal" },
@@ -61,7 +71,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${generalSans.variable} h-full`}
+      className={`${generalSans.variable} ${editorialSerif.variable} h-full`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
