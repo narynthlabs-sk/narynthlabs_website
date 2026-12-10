@@ -8,17 +8,17 @@
 ------------------------------------------------------------------ */
 
 .home-editorial .ed-wall {
-  --wall-night: #0d0e0a;
-  --wall-night-deep: #080906;
-  --wall-light: #f1f0e9;
-  --wall-ink: #14140f;
-  --wall-paper: #f5f4ee;
-  --wall-night-muted: rgba(245, 244, 238, 0.64);
-  --wall-night-faint: rgba(245, 244, 238, 0.44);
-  --wall-night-rule: rgba(245, 244, 238, 0.16);
-  --wall-light-muted: #5b5c52;
-  --wall-light-faint: #77786c;
-  --wall-light-rule: rgba(20, 20, 15, 0.14);
+  --wall-night: var(--nl-ink);
+  --wall-night-deep: var(--nl-black);
+  --wall-light: var(--nl-off-white);
+  --wall-ink: var(--nl-ink);
+  --wall-paper: var(--nl-white);
+  --wall-night-muted: var(--nl-silver-mid);
+  --wall-night-faint: var(--nl-silver-dark);
+  --wall-night-rule: var(--nl-charcoal);
+  --wall-light-muted: var(--nl-silver-dark);
+  --wall-light-faint: var(--nl-silver-mid);
+  --wall-light-rule: var(--nl-silver-light);
   --wall-gutter: clamp(22px, 4.4vw, 72px);
   --wall-advance: 0.9;
   --wall-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -37,7 +37,7 @@
 /* —— Panels ——————————————————————————————————————————————— */
 
 .home-editorial .ed-wallPanel {
-  --wall-strong: #14140f;
+  --wall-strong: var(--nl-ink);
   --wall-muted: var(--wall-light-muted);
   --wall-faint: var(--wall-light-faint);
   --wall-rule: var(--wall-light-rule);
@@ -57,7 +57,7 @@
 }
 
 .home-editorial .ed-wallPanel[data-tone="night"] {
-  --wall-strong: #f5f4ee;
+  --wall-strong: var(--nl-white);
   --wall-muted: var(--wall-night-muted);
   --wall-faint: var(--wall-night-faint);
   --wall-rule: var(--wall-night-rule);
@@ -152,16 +152,16 @@
 .home-editorial .ed-wallTitleLink {
   display: inline;
   color: inherit;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 0 1px;
-  transition: background-size 620ms var(--wall-ease);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.16em;
+  transition: text-decoration-color 320ms var(--wall-ease);
 }
 
 .home-editorial .ed-wallTitleLink:hover,
 .home-editorial .ed-wallTitleLink:focus-visible {
-  background-size: 100% 1px;
+  text-decoration-color: currentColor;
 }
 
 .home-editorial .ed-wallTitleLink:focus-visible,

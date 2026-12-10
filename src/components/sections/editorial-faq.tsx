@@ -15,6 +15,7 @@ export function EditorialFaq() {
       className={`${styles.section} ${styles.faq}`}
       aria-labelledby="ed-faq-title"
     >
+      <div aria-hidden="true" className={styles.faqFrame} />
       <div className={`shell ${styles.faqLayout}`}>
         <div className={styles.faqIntro}>
           <EdReveal className={styles.eyebrowRow}>

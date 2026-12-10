@@ -7,27 +7,10 @@
 
 export const editorial = {
   about: {
-    eyebrow: "The studio",
-    index: "(01)",
-    heading: {
-      lead: "We exist to turn possibilities",
-      em: "into something extraordinary.",
-    },
-    lede: "We believe technology should do more than solve problems. It should create possibilities that didn't exist before.",
-    body: [
-      "Through intelligent engineering, thoughtful design and relentless innovation, we build experiences that move businesses forward.",
-      "Every product we create is designed to solve real problems, empower businesses, and shape what comes next.",
-    ],
-    philosophy: "Exists Beyond Expectations.",
-    facts: [
-      { value: "2026", label: "Established" },
-      { value: "Remote-first", label: "Studio" },
-      { value: "04", label: "Disciplines, one team" },
-    ],
-    image: "/images/trust-portrait.jpg",
-    alt: "Monochrome editorial portrait of a figure in a dark coat, seen from behind",
-    caption: "Engineering, product, AI and design — one team, not four suppliers.",
-    cta: { label: "Read the studio story", href: "/about" },
+    /** Printed one word at a time as the section is scrolled. */
+    statement:
+      "At Narynth Labs, we engineer beyond expectations, creating intelligent digital experiences that empower businesses, solve meaningful problems, and shape a future without limits.",
+    label: "Who we are · Narynth Labs",
   },
 
   services: {

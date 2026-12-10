@@ -23,24 +23,22 @@ export const editorialClasses = {
   reveal: "ed-reveal",
   rule: "ed-rule",
 
-  /* 01 · The studio */
-  about: "ed-about",
-  aboutHead: "ed-aboutHead",
-  aboutAside: "ed-aboutAside",
-  aboutMeta: "ed-aboutMeta",
+  /* 01 · The studio — the manifesto that prints as you scroll */
+  manifesto: "ed-manifesto",
+  manifestoTrack: "ed-manifestoTrack",
+  manifestoStage: "ed-manifestoStage",
+  manifestoText: "ed-manifestoText",
+  manifestoWord: "ed-manifestoWord",
+  manifestoLabel: "ed-manifestoLabel",
+  manifestoCue: "ed-manifestoCue",
+  manifestoCueRail: "ed-manifestoCueRail",
+  manifestoCueFill: "ed-manifestoCueFill",
+  manifestoCueArrow: "ed-manifestoCueArrow",
+
+  /* Label / value rows, shared by the contact block */
   metaRow: "ed-metaRow",
   metaValue: "ed-metaValue",
   metaLabel: "ed-metaLabel",
-  aboutMedia: "ed-aboutMedia",
-  aboutImg: "ed-aboutImg",
-  aboutCaption: "ed-aboutCaption",
-  aboutBody: "ed-aboutBody",
-  aboutCopy: "ed-aboutCopy",
-  bodyText: "ed-bodyText",
-  aboutFigure: "ed-aboutFigure",
-  aboutClosing: "ed-aboutClosing",
-  aboutClosingText: "ed-aboutClosingText",
-  aboutCta: "ed-aboutCta",
 
   /* 02 · What we build — the horizontal wall */
   services: "ed-services",
@@ -161,6 +159,7 @@ export const editorialClasses = {
 
   /* 08 · FAQ */
   faq: "ed-faq",
+  faqFrame: "ed-faqFrame",
   faqLayout: "ed-faqLayout",
   faqIntro: "ed-faqIntro",
   faqList: "ed-faqList",

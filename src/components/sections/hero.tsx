@@ -244,12 +244,6 @@ export function Hero() {
         <div className="hero-nav" aria-hidden="true" />
 
         <div className="hero-center">
-          <p className="hero-eyebrow">
-            <span>{hero.edition}</span>
-            <span aria-hidden="true">·</span>
-            <span>{hero.statusPill}</span>
-          </p>
-
           <h1 className="hero-title">
             {brand.claimLines.lead}
             <em>{brand.claimLines.em}</em>
@@ -266,19 +260,6 @@ export function Hero() {
               {hero.secondaryCta.label}
             </Link>
           </div>
-        </div>
-
-        <div className="hero-foot">
-          <span>
-            {hero.availability[0]} {hero.availability[1]}
-          </span>
-          <Link href="/work#aerocotton" className="hero-foot-link">
-            <span aria-hidden="true">↳</span>
-            {hero.nowChip}
-          </Link>
-          <span className="hero-foot-end">
-            {hero.meta.left} · {hero.meta.right}
-          </span>
         </div>
       </div>
     </section>

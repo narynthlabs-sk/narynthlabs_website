@@ -10,19 +10,28 @@ const INTRO_KEY = "narynth-intro";
  * across the line so the metal reads as one surface without a single gradient.
  */
 const WORDS = [
-  { text: "Exists", tone: "#b6b9bb" },
-  { text: "Beyond", tone: "#ced1d3" },
-  { text: "Expectations.", tone: "#e6e8e9" },
+  { text: "Exists", tone: "#777777" },
+  { text: "Beyond", tone: "#a6a6a6" },
+  { text: "Expectations.", tone: "#c6c6c6" },
 ] as const;
 
 /** Monogram box inside the lockup, as a share of the lockup image. */
 const MARK_BOX = { left: "0%", top: "0%", width: "28.699%", height: "98.101%" };
 
+/* ── Timing, in timeline seconds ─────────────────────────────────────── */
+const SEPARATE_AT = 6.9; // wordmark lets go of the monogram
+const TRAVEL_AT = 7.75; // the monogram leaves for the navigation bar
+const TRAVEL_DUR = 2.25;
+const LAND_AT = TRAVEL_AT + TRAVEL_DUR;
+
 type Phase = "boot" | "playing" | "done";
 
 /**
- * Cinematic opening: the tagline, then the official Narynth Labs logo, then the
- * NL monogram itself becomes the window the homepage is revealed through.
+ * Cinematic opening: the tagline, then the official Narynth Labs lockup, then
+ * the wordmark lets go and the NL monogram itself flies across the screen into
+ * the navigation bar, while the hero layers in behind it. The monogram is one
+ * element from the first frame to the last — it settles onto the real navbar
+ * logo's measured position and size, so the brand becomes the navigation.
  * Strictly monochrome — pure black, silver and white. Runs once per session and
  * never for reduced-motion visitors.
  */
@@ -64,6 +73,27 @@ export function IntroShell({ children }: { children: ReactNode }) {
     let timeline: { timeScale: (value: number) => void; kill: () => void } | null = null;
     let fallback = 0;
 
+    /* Every element the sequence writes inline styles to. Handing them back to
+       the stylesheet at the end is what leaves the page exactly as it was. */
+    const touched: HTMLElement[] = [];
+    const reset = () => {
+      for (const el of touched) {
+        for (const property of [
+          "opacity",
+          "transform",
+          "translate",
+          "scale",
+          "rotate",
+          "visibility",
+          "filter",
+          "will-change",
+        ]) {
+          el.style.removeProperty(property);
+        }
+      }
+      touched.length = 0;
+    };
+
     const finish = () => {
       window.clearTimeout(fallback);
       if (doneRef.current) return;
@@ -71,6 +101,7 @@ export function IntroShell({ children }: { children: ReactNode }) {
       shell.dataset.intro = "done";
       html.classList.remove("intro-running");
       body.style.overflow = "";
+      reset();
       try {
         sessionStorage.setItem(INTRO_KEY, "seen");
       } catch {
@@ -84,7 +115,7 @@ export function IntroShell({ children }: { children: ReactNode }) {
       if (event.key === "Escape") timeline?.timeScale(12);
     };
 
-    // The mask is measured against the viewport, so start from the very top.
+    // The destination is measured against the viewport, so start from the top.
     window.scrollTo(0, 0);
     body.style.overflow = "hidden";
     html.classList.add("intro-running");
@@ -117,45 +148,75 @@ export function IntroShell({ children }: { children: ReactNode }) {
       const mark = markRef.current;
       if (!logo || !mark) return;
 
-      /* The monogram's on-screen box at rest — the origin of the reveal. It is
-         measured before any transform is applied, so the mask matches the mark. */
-      const rect = mark.getBoundingClientRect();
-      const box = {
-        cx: rect.left + rect.width / 2,
-        cy: rect.top + rect.height / 2,
-        w: rect.width,
-        h: rect.height,
+      const lockup = logo.querySelector<HTMLImageElement>(".intro-logo-lockup");
+
+      /* ── The two boxes the monogram has to bridge ──────────────────────
+         Its own resting box, measured before any transform, and the box of
+         the logo the navigation bar actually renders. Nothing here is a
+         hardcoded coordinate, so every viewport lands where it should. */
+      const markRect = mark.getBoundingClientRect();
+      const origin = {
+        x: markRect.left + markRect.width / 2,
+        y: markRect.top + markRect.height / 2,
       };
-      const maxScale = Math.max(
-        (window.innerWidth * 1.75) / box.w,
-        (window.innerHeight * 1.75) / box.h,
+
+      const navImg = shell.querySelector<HTMLImageElement>(".nav-brand img");
+      const navRect = navImg ? navImg.getBoundingClientRect() : null;
+      const canLand = Boolean(navImg && navRect && navRect.width > 1 && navRect.height > 1);
+      const target = {
+        x: navRect ? navRect.left + navRect.width / 2 : origin.x,
+        y: navRect ? navRect.top + navRect.height / 2 : origin.y,
+      };
+      const landingScale = navRect ? navRect.width / markRect.width : 1;
+
+      /* The bar's logo is a silhouette: white on the dark hero, black on the
+         light one. The monogram has to arrive in that colour, not switch to
+         it on the last frame. */
+      const navFilter = navImg ? window.getComputedStyle(navImg).filter : "none";
+      const settlesDark =
+        navFilter.includes("brightness(0)") && !navFilter.includes("invert(1)");
+
+      /* A shallow bow, so the monogram lifts and then sweeps into the corner
+         instead of sliding down a straight diagonal. */
+      const spanX = target.x - origin.x;
+      const spanY = target.y - origin.y;
+      const span = Math.hypot(spanX, spanY) || 1;
+      const bow = span * 0.19;
+      const control = {
+        x: origin.x + spanX / 2 + (-spanY / span) * bow,
+        y: origin.y + spanY / 2 + (spanX / span) * bow,
+      };
+
+      /* ── The page behind the monogram ───────────────────────────────── */
+      const title = shell.querySelector<HTMLElement>(".hero-title");
+      const lead = shell.querySelector<HTMLElement>(".hero-lead");
+      const actions = shell.querySelector<HTMLElement>(".hero-actions");
+      const navItems = Array.from(
+        shell.querySelectorAll<HTMLElement>(
+          ".nav-brand, .nav-link, .nav-cta, .nav-icon-btn",
+        ),
       );
+
+      const heroBlocks = [title, lead, actions].filter(
+        (el): el is HTMLElement => Boolean(el),
+      );
+      touched.push(...heroBlocks, ...navItems, mark);
+      if (navImg) touched.push(navImg);
+
+      if (heroBlocks.length) gsap.set(heroBlocks, { opacity: 0, y: 18 });
+      if (navItems.length) gsap.set(navItems, { opacity: 0, y: 8 });
+      // The bar's own logo waits for the monogram to arrive.
+      if (navImg) gsap.set(navImg, { autoAlpha: 0 });
+      if (settlesDark) gsap.set(mark, { filter: "invert(0)" });
 
       gsap.set(words, { xPercent: -102 });
       gsap.set(logo, { scale: 0.975 });
 
-      function applyMask(width: number, height: number, cx: number, cy: number) {
-        html.style.setProperty("--nl-w", `${width}px`);
-        html.style.setProperty("--nl-h", `${height}px`);
-        html.style.setProperty("--nl-x", `${cx - width / 2}px`);
-        html.style.setProperty("--nl-y", `${cy - height / 2}px`);
-      }
-
-      function applyFlood(size: number) {
-        html.style.setProperty("--nl-flood", `${size}px`);
-        html.style.setProperty("--nl-fx", `${(window.innerWidth - size) / 2}px`);
-        html.style.setProperty("--nl-fy", `${(window.innerHeight - size) / 2}px`);
-      }
-
-      applyMask(box.w, box.h, box.cx, box.cy);
-      applyFlood(0);
-
-      /* One continuous timeline. Every scene starts where the previous one has
-         come to rest, and every fade overlaps its neighbours, so nothing cuts. */
+      /* ── One continuous timeline, no cuts ─────────────────────────────── */
       const tl = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
       timeline = tl;
 
-      /* ── Scene 1 — three words, one after another ───────────────────── */
+      /* Scene 1 — three words, one after another */
       [0.55, 1.12, 1.69].forEach((at, index) => {
         tl.fromTo(
           words[index],
@@ -165,7 +226,7 @@ export function IntroShell({ children }: { children: ReactNode }) {
         );
       });
 
-      /* ── Scene 2 — the complete line holds at centre, then dissolves ── */
+      /* Scene 2 — the complete line holds at centre, then dissolves */
       tl.to(
         words,
         {
@@ -179,7 +240,7 @@ export function IntroShell({ children }: { children: ReactNode }) {
         3.9,
       ).to(tagline, { opacity: 0, duration: 0.85, ease: "power1.inOut" }, 4.02);
 
-      /* ── Scene 3 — the official lockup settles ─────────────────────── */
+      /* Scene 3 — the official lockup settles */
       tl.fromTo(
         logo,
         { opacity: 0, scale: 0.975, filter: "blur(9px)" },
@@ -193,50 +254,90 @@ export function IntroShell({ children }: { children: ReactNode }) {
         4.9,
       );
 
-      /* ── Scene 4 — the monogram becomes the gateway ─────────────────── */
-      const takeoverAt = 6.95;
-      const expandAt = 7.45;
-      const zoom = { value: 1 };
-      const flood = { value: 0 };
-      const endFlood = Math.hypot(window.innerWidth, window.innerHeight) * 2;
+      /* Scene 4 — the wordmark separates. The monogram is already drawn on
+         top of the same spot in the lockup, so switching to it is invisible:
+         only the wordmark leaves, and one element is left standing. */
+      if (lockup) {
+        tl.set(mark, { opacity: 1 }, SEPARATE_AT).to(
+          lockup,
+          { opacity: 0, duration: 0.95, ease: "power2.inOut" },
+          SEPARATE_AT,
+        );
+      } else {
+        tl.set(mark, { opacity: 1 }, SEPARATE_AT);
+      }
 
-      tl.call(
-        () => {
-          shell.dataset.intro = "mask";
-        },
-        undefined,
-        takeoverAt,
-      )
-        .to(logo, { opacity: 0, duration: 0.4, ease: "power2.inOut" }, takeoverAt)
-        .to(backdrop, { opacity: 0, duration: 0.95, ease: "power2.inOut" }, takeoverAt + 0.4)
-        .to(
-          zoom,
+      /* Scene 5 — the hero comes back behind the monogram. The backdrop lets
+         go first and the place itself arrives, then the page builds up from the
+         middle out. The copy waits until the monogram has cleared the centre,
+         so nothing is read through it. */
+      tl.to(backdrop, { opacity: 0, duration: 1.5, ease: "power2.inOut" }, TRAVEL_AT + 0.05);
+      if (title)
+        tl.to(title, { opacity: 1, y: 0, duration: 1.05, ease: "power2.out" }, TRAVEL_AT + 1.12);
+      if (lead)
+        tl.to(lead, { opacity: 1, y: 0, duration: 0.85, ease: "power2.out" }, TRAVEL_AT + 1.3);
+      if (actions)
+        tl.to(actions, { opacity: 1, y: 0, duration: 0.8, ease: "power2.out" }, TRAVEL_AT + 1.45);
+      if (navItems.length)
+        tl.to(
+          navItems,
+          { opacity: 1, y: 0, duration: 0.6, stagger: 0.05, ease: "power2.out" },
+          TRAVEL_AT + 1.5,
+        );
+
+      /* Scene 6 — the journey. One eased parameter drives the quadratic curve
+         and the scale together, so the monogram cannot arrive at a size or a
+         place the tween did not intend. */
+      if (canLand) {
+        const journey = { p: 0 };
+        tl.to(
+          journey,
           {
-            value: maxScale,
-            duration: 2.45,
-            ease: "power3.in",
+            p: 1,
+            duration: TRAVEL_DUR,
+            ease: "power3.inOut",
             onUpdate: () => {
-              const progress = (zoom.value - 1) / (maxScale - 1);
-              const cx = box.cx + (window.innerWidth / 2 - box.cx) * progress;
-              const cy = box.cy + (window.innerHeight / 2 - box.cy) * progress;
-              applyMask(box.w * zoom.value, box.h * zoom.value, cx, cy);
-              mark.style.transform = `translate3d(${cx - box.cx}px, ${cy - box.cy}px, 0) scale(${zoom.value})`;
+              const p = journey.p;
+              const u = 1 - p;
+              const x = u * u * origin.x + 2 * u * p * control.x + p * p * target.x;
+              const y = u * u * origin.y + 2 * u * p * control.y + p * p * target.y;
+              const s = 1 + (landingScale - 1) * p;
+              mark.style.transform = `translate3d(${(x - origin.x).toFixed(2)}px, ${(
+                y - origin.y
+              ).toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
             },
           },
-          expandAt,
-        )
-        .to(
-          flood,
-          {
-            value: endFlood,
-            duration: 1.2,
-            ease: "power1.inOut",
-            onUpdate: () => applyFlood(flood.value),
+          TRAVEL_AT,
+        );
+
+        if (settlesDark) {
+          /* The bar's logo is black on the light hero. The monogram turns over
+             late, while it is small and over the dark upper band, so the change
+             never reads as a grey badge crossing the headline. */
+          tl.to(mark, { filter: "invert(1)", duration: 0.45, ease: "power2.inOut" }, TRAVEL_AT + 1.35);
+        }
+
+        /* The hand-off: the monogram is already the bar's logo at the exact
+           measured box, so the real element takes over in one frame. */
+        tl.call(
+          () => {
+            if (!navImg) return;
+            navImg.style.removeProperty("opacity");
+            navImg.style.removeProperty("visibility");
+            mark.style.opacity = window.getComputedStyle(navImg).opacity;
           },
-          expandAt + 1.55,
-        )
-        .call(() => html.classList.remove("intro-running"), undefined, expandAt + 2.55)
-        .call(finish, undefined, expandAt + 2.8);
+          undefined,
+          LAND_AT,
+        ).set(mark, { opacity: 0 }, LAND_AT + 0.002);
+      } else {
+        tl.to(mark, { opacity: 0, duration: 0.7, ease: "power2.inOut" }, TRAVEL_AT + 0.6);
+      }
+
+      tl.call(() => html.classList.remove("intro-running"), undefined, LAND_AT + 0.35).call(
+        finish,
+        undefined,
+        LAND_AT + 0.45,
+      );
 
       controlsRef.current = { fastForward: () => tl.timeScale(12) };
       tl.timeScale(1.2).play();
@@ -253,6 +354,7 @@ export function IntroShell({ children }: { children: ReactNode }) {
       timeline?.kill();
       body.style.overflow = "";
       html.classList.remove("intro-running");
+      reset();
       if (!doneRef.current) shell.dataset.intro = "done";
     };
   }, []);

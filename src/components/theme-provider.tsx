@@ -15,8 +15,8 @@ export type Theme = "light" | "dark";
 const STORAGE_KEY = "narynth-theme";
 const THEME_EVENT = "narynth:themechange";
 const THEME_COLORS: Record<Theme, string> = {
-  dark: "#050505",
-  light: "#f5f5f2",
+  dark: "#000000",
+  light: "#f7f7f7",
 };
 
 type ThemeContextValue = {

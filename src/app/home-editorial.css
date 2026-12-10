@@ -5,22 +5,23 @@
 ------------------------------------------------------------------ */
 
 .home-editorial {
-  --ed-paper: #f1f0ea;
-  --ed-paper-2: #e9e8e1;
-  --ed-white: #faf9f4;
-  --ed-ink: #101010;
-  --ed-muted: #63635c;
-  --ed-faint: #8b8b83;
-  --ed-line: #d6d6cc;
-  --ed-line-soft: #e3e3da;
+  /* The editorial block reads the site-wide monochrome scale. */
+  --ed-paper: var(--nl-off-white);
+  --ed-paper-2: var(--nl-silver-light);
+  --ed-white: var(--nl-white);
+  --ed-ink: var(--nl-ink);
+  --ed-muted: var(--nl-silver-dark);
+  --ed-faint: var(--nl-silver-mid);
+  --ed-line: var(--nl-silver);
+  --ed-line-soft: var(--nl-silver-light);
 
-  --ed-night: #0b0b0a;
-  --ed-night-ink: #f2f1ec;
-  --ed-night-muted: rgba(242, 241, 236, 0.64);
-  --ed-night-faint: rgba(242, 241, 236, 0.4);
-  --ed-night-line: rgba(242, 241, 236, 0.16);
+  --ed-night: var(--nl-ink);
+  --ed-night-ink: var(--nl-white);
+  --ed-night-muted: var(--nl-silver-mid);
+  --ed-night-faint: var(--nl-silver-dark);
+  --ed-night-line: var(--nl-charcoal);
 
-  --ed-silver: #b9b9b0;
+  --ed-silver: var(--nl-silver);
   --ed-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ed-serif: var(--font-editorial-serif), "Iowan Old Style", Georgia,
     "Times New Roman", serif;
@@ -35,7 +36,7 @@
   position: relative;
   background: var(--ed-paper);
   color: var(--ed-ink);
-  padding-block: clamp(88px, 11vw, 156px);
+  padding-block: var(--space-section);
   scroll-margin-top: 88px;
 }
 
@@ -156,39 +157,97 @@
   transform: none;
 }
 
-/* ── 01 · The studio ───────────────────────────────────────────── */
+/* ── 01 · The studio — the manifesto that prints as you scroll ─── */
 
-.home-editorial .ed-about {
-  background:
-    radial-gradient(
-      120% 80% at 88% -10%,
-      rgba(255, 255, 255, 0.7),
-      transparent 60%
-    ),
-    var(--ed-paper);
-  padding-block: clamp(96px, 12vw, 168px) clamp(72px, 9vw, 118px);
+.home-editorial .ed-manifesto {
+  --ed-ghost: var(--nl-silver);
+  --ed-about-progress: 0;
+
+  background: var(--ed-white);
+  padding-block: 0;
 }
 
-.home-editorial .ed-aboutHead {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: clamp(18px, 2.2vw, 36px);
-  align-items: end;
-  margin-top: clamp(28px, 3.8vw, 52px);
+/* The track is the scroll distance; the stage is what holds the frame. */
+.home-editorial .ed-manifestoTrack {
+  position: relative;
+  height: 232svh;
 }
 
-.home-editorial .ed-aboutHead > *:first-child {
-  grid-column: 1 / span 8;
+.home-editorial .ed-manifestoStage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100svh;
+  padding: clamp(84px, 11vh, 120px) clamp(20px, 5vw, 56px) clamp(104px, 15vh, 148px);
+  background: var(--ed-white);
+  text-align: center;
 }
 
-.home-editorial .ed-aboutHead > *:nth-child(2) {
-  grid-column: 10 / span 3;
-  padding-bottom: 6px;
+.home-editorial .ed-manifestoText {
+  margin: 0;
+  max-width: min(100%, 58rem);
+  font-family: var(--ed-serif);
+  font-size: clamp(1.6rem, 3.5vw, 3.5rem);
+  line-height: 1.16;
+  letter-spacing: -0.032em;
+  font-weight: 400;
+  text-wrap: balance;
 }
 
-.home-editorial .ed-aboutMeta {
-  display: grid;
-  gap: 0;
+/* Every word is set in paper-grey first; the scroll brings the ink. */
+.home-editorial .ed-manifestoWord {
+  color: var(--ed-ghost);
+  transition: color 360ms var(--ed-ease);
+}
+
+.home-editorial .ed-manifestoWord[data-on="true"] {
+  color: var(--ed-ink);
+}
+
+.home-editorial .ed-manifestoLabel {
+  margin-top: clamp(26px, 3.2vw, 42px);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ed-faint);
+}
+
+/* One hairline that fills with the same scroll that prints the sentence. */
+.home-editorial .ed-manifestoCue {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(24px, 4vh, 40px);
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  color: var(--ed-faint);
+}
+
+.home-editorial .ed-manifestoCueRail {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: clamp(40px, 6vh, 58px);
+  background: var(--ed-silver);
+}
+
+.home-editorial .ed-manifestoCueFill {
+  position: absolute;
+  inset: 0 0 auto;
+  display: block;
+  height: calc(var(--ed-about-progress) * 100%);
+  background: var(--ed-ink);
+}
+
+.home-editorial .ed-manifestoCueArrow {
+  width: 11px;
+  height: 14px;
 }
 
 .home-editorial .ed-metaRow {
@@ -215,104 +274,24 @@
   color: var(--ed-ink);
 }
 
-.home-editorial .ed-aboutBody {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: clamp(28px, 3.4vw, 60px);
-  margin-top: clamp(44px, 5.6vw, 80px);
-}
-
-.home-editorial .ed-aboutCopy {
-  grid-column: 1 / span 5;
-  padding-top: clamp(0px, 4.4vw, 64px);
-}
-
-.home-editorial .ed-aboutCopy .ed-lede {
-  max-width: 40ch;
-  font-size: clamp(15px, 1.2vw, 17.5px);
-  line-height: 1.62;
-  color: #2b2b27;
-}
-
-.home-editorial .ed-bodyText {
-  max-width: 42ch;
-  margin-top: clamp(16px, 1.8vw, 24px);
-  font-size: 14px;
-  line-height: 1.72;
-  color: var(--ed-muted);
-  text-wrap: pretty;
-}
-
-.home-editorial .ed-aboutCopy .ed-textLink {
-  margin-top: clamp(26px, 3vw, 38px);
-}
-
-.home-editorial .ed-aboutMedia {
-  grid-column: 7 / span 6;
-  min-width: 0;
-  margin: 0;
-}
-
-.home-editorial .ed-aboutFigure {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  background: #14140f;
-}
-
-.home-editorial .ed-aboutImg {
-  object-fit: cover;
-  filter: grayscale(1) contrast(1.04);
-  object-position: 50% 42%;
-}
-
-.home-editorial .ed-aboutCaption {
-  max-width: 36ch;
-  margin-top: 14px;
-  font-size: 10px;
-  line-height: 1.65;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: var(--ed-faint);
-}
-
-.home-editorial .ed-aboutClosing {
-  margin-top: clamp(64px, 9vw, 122px);
-  padding-top: clamp(18px, 2vw, 26px);
-  border-top: 1px solid var(--ed-line);
-}
-
-.home-editorial .ed-aboutClosingText {
-  font-family: var(--ed-serif);
-  font-size: clamp(1.55rem, 3.2vw, 2.6rem);
-  line-height: 1.08;
-  letter-spacing: -0.035em;
-  font-style: italic;
-  color: var(--ed-ink);
-  text-wrap: balance;
-}
-
-@media (max-width: 900px) {
-  .home-editorial .ed-aboutHead > *:first-child,
-  .home-editorial .ed-aboutHead > *:nth-child(2) {
-    grid-column: 1 / -1;
+@media (max-width: 700px) {
+  .home-editorial .ed-manifestoTrack {
+    height: 210svh;
   }
 
-  .home-editorial .ed-aboutHead > *:nth-child(2) {
-    margin-top: 8px;
+  .home-editorial .ed-manifestoStage {
+    padding-inline: 22px;
+    padding-block: clamp(72px, 13vh, 100px) clamp(96px, 16vh, 128px);
   }
 
-  .home-editorial .ed-aboutCopy {
-    grid-column: 1 / -1;
-    padding-top: 0;
+  .home-editorial .ed-manifestoText {
+    font-size: clamp(1.55rem, 7.2vw, 2.2rem);
+    line-height: 1.18;
   }
 
-  .home-editorial .ed-aboutMedia {
-    grid-column: 1 / -1;
-  }
-
-  .home-editorial .ed-aboutFigure {
-    aspect-ratio: 4 / 3;
+  .home-editorial .ed-manifestoLabel {
+    font-size: 9px;
+    letter-spacing: 0.2em;
   }
 }
 
@@ -328,4 +307,24 @@
     transition: none;
   }
 
+  /* No pin and no ink pull: the statement is simply set in full. */
+  .home-editorial .ed-manifestoTrack {
+    height: auto;
+  }
+
+  .home-editorial .ed-manifestoStage {
+    position: static;
+    height: auto;
+    min-height: 0;
+    padding-block: clamp(72px, 10vw, 120px) clamp(64px, 9vw, 104px);
+  }
+
+  .home-editorial .ed-manifestoWord {
+    color: var(--ed-ink);
+    transition: none;
+  }
+
+  .home-editorial .ed-manifestoCue {
+    display: none;
+  }
 }

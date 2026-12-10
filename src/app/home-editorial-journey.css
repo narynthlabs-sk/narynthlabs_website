@@ -9,9 +9,7 @@
 
 .home-editorial .ed-journey {
   position: relative;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent 40%),
-    var(--ed-paper-2);
+  background: var(--ed-paper-2);
   padding-block: 0;
 }
 
@@ -166,7 +164,7 @@
   color: var(--ed-ink);
   opacity: 1;
   scale: 1.08;
-  box-shadow: 0 0 0 7px rgba(16, 16, 16, 0.055);
+  box-shadow: 0 0 0 7px rgba(0, 0, 0, 0.055);
 }
 
 .home-editorial .ed-journeyNode[data-live="true"]::after {
@@ -186,8 +184,8 @@
   border-radius: 999px;
   background: var(--ed-ink);
   box-shadow:
-    0 0 0 6px rgba(16, 16, 16, 0.06),
-    0 0 24px rgba(16, 16, 16, 0.2);
+    0 0 0 6px rgba(0, 0, 0, 0.06),
+    0 0 24px rgba(0, 0, 0, 0.2);
   pointer-events: none;
   will-change: transform;
 }

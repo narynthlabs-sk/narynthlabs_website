@@ -43,7 +43,7 @@ export function HeroPortrait() {
   return (
     <div
       ref={frameRef}
-      className="relative w-full overflow-hidden rounded-[4px] bg-paper-2 aspect-[0.86] sm:aspect-[0.92] lg:aspect-[0.66]"
+      className="relative w-full overflow-hidden rounded-[var(--radius-md)] bg-paper-2 aspect-[0.86] sm:aspect-[0.92] lg:aspect-[0.66]"
     >
       <div
         ref={imageRef}
@@ -60,7 +60,7 @@ export function HeroPortrait() {
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/5"
+        className="pointer-events-none absolute inset-0 bg-black/25"
       />
     </div>
   );
